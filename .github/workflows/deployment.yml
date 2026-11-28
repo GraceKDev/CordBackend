@@ -99,15 +99,28 @@ jobs:
 
           ssh-keyscan -T 10 -H "$SERVER_HOST" >> ~/.ssh/known_hosts
 
+      - name: Upload production compose file
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+        run: |
+          scp -i ~/.ssh/id_ed25519 \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o ConnectTimeout=15 \
+            docker-compose.prod.yml \
+            "$SERVER_USER@$SERVER_HOST:/opt/cord/docker-compose.yml"
+
       - name: Deploy to server
         env:
           SERVER_HOST: ${{ secrets.SERVER_HOST }}
           SERVER_USER: ${{ secrets.SERVER_USER }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
           ssh -i ~/.ssh/id_ed25519 \
             -o IdentitiesOnly=yes \
             -o BatchMode=yes \
             -o ConnectTimeout=15 \
             "$SERVER_USER@$SERVER_HOST" \
-            "/opt/cord/deploy.sh '$IMAGE_TAG'"
+            "cd /opt/cord && API_IMAGE='$image' IMAGE_TAG='$IMAGE_TAG' ./deploy.sh '$IMAGE_TAG'"

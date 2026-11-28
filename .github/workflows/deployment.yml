@@ -109,4 +109,4 @@ jobs:
             -o BatchMode=yes \
             -o ConnectTimeout=15 \
             "$SERVER_USER@$SERVER_HOST" \
-            "/opt/myapp/deploy.sh '$IMAGE_TAG'"
+            "/opt/cord/deploy.sh '$IMAGE_TAG'"

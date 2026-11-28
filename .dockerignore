@@ -1,0 +1,27 @@
+# Build output
+**/bin/
+**/obj/
+**/out/
+
+# Version control and IDE files
+.git/
+.gitignore
+.vscode/
+.idea/
+**/*.user
+**/*.suo
+
+# Secrets and local configuration - never bake these into an image
+.env
+.env.*
+**/cloudfront-private.pem
+**/cloudfront-public.pem
+
+# Container files are not needed inside the image
+Dockerfile
+.dockerignore
+docker-compose*.yml
+
+# Docs
+*.md
+README*

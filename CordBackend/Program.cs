@@ -57,6 +57,16 @@ builder.Services.AddAuthorization();
 builder.WebHost.UseUrls("http://0.0.0.0:5104");
 var app = builder.Build();
 
+// One-shot mode used by the `migrate` compose service during deployment.
+if (string.Equals(Environment.GetEnvironmentVariable("RUN_MIGRATIONS"), "true", StringComparison.OrdinalIgnoreCase))
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<CordDbContext>();
+    await db.Database.MigrateAsync();
+    Console.WriteLine("Database migrations applied.");
+    return;
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

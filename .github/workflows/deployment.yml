@@ -68,9 +68,34 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.SERVER_SSH_KEY }}
           SERVER_HOST: ${{ secrets.SERVER_HOST }}
         run: |
+          set -euo pipefail
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
+          key=~/.ssh/id_ed25519
+
+          # Write the secret, normalizing Windows line endings.
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$key"
+
+          # Secrets pasted as a single line often contain literal \n instead of newlines.
+          if grep -q '\\n' "$key"; then
+            sed 's/\\n/\n/g' "$key" > "$key.tmp"
+            mv "$key.tmp" "$key"
+          fi
+
+          # Also accept a base64-encoded key.
+          if ! grep -q 'BEGIN .*PRIVATE KEY' "$key"; then
+            if base64 --decode "$key" 2>/dev/null | grep -q 'BEGIN .*PRIVATE KEY'; then
+              base64 --decode "$key" > "$key.tmp"
+              mv "$key.tmp" "$key"
+            fi
+          fi
+
+          chmod 600 "$key"
+
+          if ! ssh-keygen -y -P '' -f "$key" >/dev/null 2>&1; then
+            echo "::error::SERVER_SSH_KEY is not a valid unencrypted private key. It must be the private key file (BEGIN/END lines and real line breaks), not the .pub file, and must not have a passphrase."
+            exit 1
+          fi
+
           ssh-keyscan -T 10 -H "$SERVER_HOST" >> ~/.ssh/known_hosts
 
       - name: Deploy to server

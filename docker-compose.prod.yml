@@ -57,7 +57,7 @@ services:
 
 secrets:
   cloudfront_private_key:
-    file: ${CLOUDFRONT_PRIVATE_KEY_PATH:-./CordBackend/cloudfront-private.pem}
+    file: ${CLOUDFRONT_PRIVATE_KEY_PATH:-./cloudfront-private.pem}
 
 volumes:
   postgres_data:

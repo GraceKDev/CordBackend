@@ -17,6 +17,15 @@ public interface IImageStorageClient
     /// <param name="imageId">Identifier of the image.</param>
     /// <returns>The public URL of the image object.</returns>
     string GetImageUrl(string sub, string imageId);
+
+    /// <summary>Deletes image objects from the bucket. Missing objects are ignored.</summary>
+    /// <param name="sub">The user's Google subject, which prefixes the object key.</param>
+    /// <param name="imageIds">Identifiers of the images to delete.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    Task DeleteImagesAsync(
+        string sub,
+        IReadOnlyList<string> imageIds,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>A presigned PUT URL the client can use to upload an image to the bucket.</summary>

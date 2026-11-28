@@ -68,6 +68,42 @@ public sealed class S3ImageStorageClient : IImageStorageClient, IDisposable
         return $"https://{cloudFrontDomain}/{encodedKey}";
     }
 
+    public async Task DeleteImagesAsync(
+        string sub,
+        IReadOnlyList<string> imageIds,
+        CancellationToken cancellationToken = default)
+    {
+        var distinctImageIds = imageIds
+            .Where(imageId => !string.IsNullOrWhiteSpace(imageId))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        // S3 accepts at most 1000 keys per DeleteObjects request.
+        foreach (var batch in distinctImageIds.Chunk(1000))
+        {
+            var request = new DeleteObjectsRequest
+            {
+                BucketName = _options.BucketName,
+                Quiet = true
+            };
+
+            foreach (var imageId in batch)
+            {
+                request.AddKey(BuildImageObjectKey(sub, imageId));
+            }
+
+            var response = await _s3Client.DeleteObjectsAsync(request, cancellationToken);
+            if (response.DeleteErrors.Count > 0)
+            {
+                var failures = string.Join(
+                    "; ",
+                    response.DeleteErrors.Select(error => $"{error.Key}: {error.Code}"));
+                throw new InvalidOperationException(
+                    $"Failed to delete {response.DeleteErrors.Count} image(s) from S3: {failures}");
+            }
+        }
+    }
+
     public void Dispose() => _s3Client.Dispose();
 
     private string BuildImageObjectKey(string sub, string imageId)
